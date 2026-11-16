@@ -1,0 +1,54 @@
+{
+  "profile_meta": {
+    "schema_version": "1.0",
+    "name": "<profile_name>",
+    "role": "<surrogate|acquisition>",
+    "generated_from": "<path_to_question_define_or_meta>",
+    "generated_at": "YYYY-MM-DD"
+  },
+  "must": [
+    "<feature_that_must_be_1>",
+    "<feature_that_must_be_1>"
+  ],
+  "nice_to_have": [
+    "<feature_that_is_preferred>",
+    "<feature_that_is_preferred>"
+  ],
+  "_available_features": {
+    "note": "Following part should not be included in the actual profile",
+    "surrogate": [
+      "input_continuous",
+      "input_categorical",
+      "requires_task_feature",
+      "requires_fidelity_feature",
+      "requires_preference_data",
+      "output_correlated",
+      "output_independent",
+      "output_structured",
+      "is_deterministic",
+      "is_variational",
+      "supports_known_noise",
+      "supports_inferred_noise",
+      "supports_fully_bayesian_mcmc",
+      "supports_sparse_saas"
+    ],
+    "acquisition": [
+      "is_analytic",
+      "is_mc",
+      "supports_q_batch",
+      "supports_noisy_observations",
+      "requires_known_noise",
+      "supports_constraints",
+      "requires_constraints",
+      "supports_multi_objective",
+      "supports_preference",
+      "supports_cost_aware",
+      "requires_fidelity_features",
+      "requires_sampler",
+      "requires_best_f",
+      "requires_baseline_points",
+      "requires_objective_or_pt",
+      "requires_ref_point"
+    ]
+  }
+}

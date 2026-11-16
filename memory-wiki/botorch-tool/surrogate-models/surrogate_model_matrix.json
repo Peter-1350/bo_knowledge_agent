@@ -1,0 +1,365 @@
+{
+  "schema_version": "2.0",
+  "role": "surrogate",
+  "feature_catalog": [
+    "input_continuous",
+    "input_categorical",
+    "requires_task_feature",
+    "requires_fidelity_feature",
+    "requires_preference_data",
+    "output_correlated",
+    "output_independent",
+    "output_structured",
+    "is_deterministic",
+    "is_variational",
+    "supports_known_noise",
+    "supports_inferred_noise",
+    "supports_fully_bayesian_mcmc",
+    "supports_sparse_saas"
+  ],
+  "model_count": 18,
+  "models": [
+    {
+      "name": "SingleTaskGP",
+      "feature_vector": {
+        "input_continuous": 1,
+        "input_categorical": 0,
+        "requires_task_feature": 0,
+        "requires_fidelity_feature": 0,
+        "requires_preference_data": 0,
+        "output_correlated": 0,
+        "output_independent": 1,
+        "output_structured": 0,
+        "is_deterministic": 0,
+        "is_variational": 0,
+        "supports_known_noise": 1,
+        "supports_inferred_noise": 1,
+        "supports_fully_bayesian_mcmc": 0,
+        "supports_sparse_saas": 0
+      }
+    },
+    {
+      "name": "MixedSingleTaskGP",
+      "feature_vector": {
+        "input_continuous": 1,
+        "input_categorical": 1,
+        "requires_task_feature": 0,
+        "requires_fidelity_feature": 0,
+        "requires_preference_data": 0,
+        "output_correlated": 0,
+        "output_independent": 1,
+        "output_structured": 0,
+        "is_deterministic": 0,
+        "is_variational": 0,
+        "supports_known_noise": 1,
+        "supports_inferred_noise": 1,
+        "supports_fully_bayesian_mcmc": 0,
+        "supports_sparse_saas": 0
+      }
+    },
+    {
+      "name": "SingleTaskMultiFidelityGP",
+      "feature_vector": {
+        "input_continuous": 1,
+        "input_categorical": 0,
+        "requires_task_feature": 0,
+        "requires_fidelity_feature": 1,
+        "requires_preference_data": 0,
+        "output_correlated": 0,
+        "output_independent": 1,
+        "output_structured": 0,
+        "is_deterministic": 0,
+        "is_variational": 0,
+        "supports_known_noise": 1,
+        "supports_inferred_noise": 1,
+        "supports_fully_bayesian_mcmc": 0,
+        "supports_sparse_saas": 0
+      }
+    },
+    {
+      "name": "MultiTaskGP",
+      "feature_vector": {
+        "input_continuous": 1,
+        "input_categorical": 0,
+        "requires_task_feature": 1,
+        "requires_fidelity_feature": 0,
+        "requires_preference_data": 0,
+        "output_correlated": 1,
+        "output_independent": 0,
+        "output_structured": 0,
+        "is_deterministic": 0,
+        "is_variational": 0,
+        "supports_known_noise": 1,
+        "supports_inferred_noise": 1,
+        "supports_fully_bayesian_mcmc": 0,
+        "supports_sparse_saas": 0
+      }
+    },
+    {
+      "name": "KroneckerMultiTaskGP",
+      "feature_vector": {
+        "input_continuous": 1,
+        "input_categorical": 0,
+        "requires_task_feature": 0,
+        "requires_fidelity_feature": 0,
+        "requires_preference_data": 0,
+        "output_correlated": 1,
+        "output_independent": 0,
+        "output_structured": 1,
+        "is_deterministic": 0,
+        "is_variational": 0,
+        "supports_known_noise": 1,
+        "supports_inferred_noise": 1,
+        "supports_fully_bayesian_mcmc": 0,
+        "supports_sparse_saas": 0
+      }
+    },
+    {
+      "name": "ModelListGP",
+      "feature_vector": {
+        "input_continuous": 1,
+        "input_categorical": 1,
+        "requires_task_feature": 0,
+        "requires_fidelity_feature": 0,
+        "requires_preference_data": 0,
+        "output_correlated": 0,
+        "output_independent": 1,
+        "output_structured": 0,
+        "is_deterministic": 0,
+        "is_variational": 0,
+        "supports_known_noise": 1,
+        "supports_inferred_noise": 1,
+        "supports_fully_bayesian_mcmc": 0,
+        "supports_sparse_saas": 0
+      }
+    },
+    {
+      "name": "SaasFullyBayesianSingleTaskGP",
+      "feature_vector": {
+        "input_continuous": 1,
+        "input_categorical": 0,
+        "requires_task_feature": 0,
+        "requires_fidelity_feature": 0,
+        "requires_preference_data": 0,
+        "output_correlated": 0,
+        "output_independent": 1,
+        "output_structured": 0,
+        "is_deterministic": 0,
+        "is_variational": 0,
+        "supports_known_noise": 1,
+        "supports_inferred_noise": 1,
+        "supports_fully_bayesian_mcmc": 1,
+        "supports_sparse_saas": 1
+      }
+    },
+    {
+      "name": "SaasFullyBayesianMultiTaskGP",
+      "feature_vector": {
+        "input_continuous": 1,
+        "input_categorical": 0,
+        "requires_task_feature": 1,
+        "requires_fidelity_feature": 0,
+        "requires_preference_data": 0,
+        "output_correlated": 1,
+        "output_independent": 0,
+        "output_structured": 0,
+        "is_deterministic": 0,
+        "is_variational": 0,
+        "supports_known_noise": 1,
+        "supports_inferred_noise": 1,
+        "supports_fully_bayesian_mcmc": 1,
+        "supports_sparse_saas": 1
+      }
+    },
+    {
+      "name": "AdditiveMapSaasSingleTaskGP",
+      "feature_vector": {
+        "input_continuous": 1,
+        "input_categorical": 0,
+        "requires_task_feature": 0,
+        "requires_fidelity_feature": 0,
+        "requires_preference_data": 0,
+        "output_correlated": 0,
+        "output_independent": 1,
+        "output_structured": 0,
+        "is_deterministic": 0,
+        "is_variational": 0,
+        "supports_known_noise": 1,
+        "supports_inferred_noise": 1,
+        "supports_fully_bayesian_mcmc": 0,
+        "supports_sparse_saas": 1
+      }
+    },
+    {
+      "name": "EnsembleMapSaasSingleTaskGP",
+      "feature_vector": {
+        "input_continuous": 1,
+        "input_categorical": 0,
+        "requires_task_feature": 0,
+        "requires_fidelity_feature": 0,
+        "requires_preference_data": 0,
+        "output_correlated": 0,
+        "output_independent": 1,
+        "output_structured": 0,
+        "is_deterministic": 0,
+        "is_variational": 0,
+        "supports_known_noise": 1,
+        "supports_inferred_noise": 1,
+        "supports_fully_bayesian_mcmc": 0,
+        "supports_sparse_saas": 1
+      }
+    },
+    {
+      "name": "SingleTaskVariationalGP",
+      "feature_vector": {
+        "input_continuous": 1,
+        "input_categorical": 0,
+        "requires_task_feature": 0,
+        "requires_fidelity_feature": 0,
+        "requires_preference_data": 0,
+        "output_correlated": 0,
+        "output_independent": 1,
+        "output_structured": 0,
+        "is_deterministic": 0,
+        "is_variational": 1,
+        "supports_known_noise": 1,
+        "supports_inferred_noise": 1,
+        "supports_fully_bayesian_mcmc": 0,
+        "supports_sparse_saas": 0
+      }
+    },
+    {
+      "name": "ApproximateGPyTorchModel",
+      "feature_vector": {
+        "input_continuous": 1,
+        "input_categorical": 0,
+        "requires_task_feature": 0,
+        "requires_fidelity_feature": 0,
+        "requires_preference_data": 0,
+        "output_correlated": 0,
+        "output_independent": 1,
+        "output_structured": 0,
+        "is_deterministic": 0,
+        "is_variational": 1,
+        "supports_known_noise": 1,
+        "supports_inferred_noise": 1,
+        "supports_fully_bayesian_mcmc": 0,
+        "supports_sparse_saas": 0
+      }
+    },
+    {
+      "name": "HigherOrderGP",
+      "feature_vector": {
+        "input_continuous": 1,
+        "input_categorical": 0,
+        "requires_task_feature": 0,
+        "requires_fidelity_feature": 0,
+        "requires_preference_data": 0,
+        "output_correlated": 1,
+        "output_independent": 0,
+        "output_structured": 1,
+        "is_deterministic": 0,
+        "is_variational": 0,
+        "supports_known_noise": 1,
+        "supports_inferred_noise": 1,
+        "supports_fully_bayesian_mcmc": 0,
+        "supports_sparse_saas": 0
+      }
+    },
+    {
+      "name": "PairwiseGP",
+      "feature_vector": {
+        "input_continuous": 1,
+        "input_categorical": 0,
+        "requires_task_feature": 0,
+        "requires_fidelity_feature": 0,
+        "requires_preference_data": 1,
+        "output_correlated": 0,
+        "output_independent": 1,
+        "output_structured": 0,
+        "is_deterministic": 0,
+        "is_variational": 0,
+        "supports_known_noise": 0,
+        "supports_inferred_noise": 1,
+        "supports_fully_bayesian_mcmc": 0,
+        "supports_sparse_saas": 0
+      }
+    },
+    {
+      "name": "GenericDeterministicModel",
+      "feature_vector": {
+        "input_continuous": 1,
+        "input_categorical": 1,
+        "requires_task_feature": 0,
+        "requires_fidelity_feature": 0,
+        "requires_preference_data": 0,
+        "output_correlated": 0,
+        "output_independent": 1,
+        "output_structured": 0,
+        "is_deterministic": 1,
+        "is_variational": 0,
+        "supports_known_noise": 0,
+        "supports_inferred_noise": 0,
+        "supports_fully_bayesian_mcmc": 0,
+        "supports_sparse_saas": 0
+      }
+    },
+    {
+      "name": "AffineDeterministicModel",
+      "feature_vector": {
+        "input_continuous": 1,
+        "input_categorical": 0,
+        "requires_task_feature": 0,
+        "requires_fidelity_feature": 0,
+        "requires_preference_data": 0,
+        "output_correlated": 0,
+        "output_independent": 1,
+        "output_structured": 0,
+        "is_deterministic": 1,
+        "is_variational": 0,
+        "supports_known_noise": 0,
+        "supports_inferred_noise": 0,
+        "supports_fully_bayesian_mcmc": 0,
+        "supports_sparse_saas": 0
+      }
+    },
+    {
+      "name": "PosteriorMeanModel",
+      "feature_vector": {
+        "input_continuous": 1,
+        "input_categorical": 0,
+        "requires_task_feature": 0,
+        "requires_fidelity_feature": 0,
+        "requires_preference_data": 0,
+        "output_correlated": 0,
+        "output_independent": 1,
+        "output_structured": 0,
+        "is_deterministic": 1,
+        "is_variational": 0,
+        "supports_known_noise": 0,
+        "supports_inferred_noise": 0,
+        "supports_fully_bayesian_mcmc": 0,
+        "supports_sparse_saas": 0
+      }
+    },
+    {
+      "name": "AffineFidelityCostModel",
+      "feature_vector": {
+        "input_continuous": 1,
+        "input_categorical": 0,
+        "requires_task_feature": 0,
+        "requires_fidelity_feature": 1,
+        "requires_preference_data": 0,
+        "output_correlated": 0,
+        "output_independent": 1,
+        "output_structured": 0,
+        "is_deterministic": 1,
+        "is_variational": 0,
+        "supports_known_noise": 0,
+        "supports_inferred_noise": 0,
+        "supports_fully_bayesian_mcmc": 0,
+        "supports_sparse_saas": 0
+      }
+    }
+  ]
+}
