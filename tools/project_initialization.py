@@ -12,14 +12,18 @@ from pathlib import Path
 from typing import Any, Callable
 
 from smolagents import tool
+from tools.model_adapter import ModelResponseError
 
 from scripts.match_candidates import match_candidates
 
 
-SUPPORTED_SUFFIXES = {".md", ".xlsx"}
+SUPPORTED_SUFFIXES = {".md", ".txt", ".xlsx"}
 STATE_FILE = ".initialization_state.json"
 MAX_EXTRACTED_CHARS = 100_000
 INVALID_PROJECT_NAME = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
+PLACEHOLDER_PATTERN = re.compile(
+    r"^(?:<[^>]*>|YYYY-MM-DD|unspecified.*|ambiguous.*|todo|tbd|n/?a)$", re.IGNORECASE
+)
 
 
 class InitializationError(Exception):
@@ -41,6 +45,7 @@ def _json_result(
     unresolved: list[str] | None = None,
     error: str | None = None,
     stage: str | None = None,
+    note: str | None = None,
 ) -> str:
     result: dict[str, Any] = {
         "status": status,
@@ -55,6 +60,8 @@ def _json_result(
         result["error"] = error
     if stage:
         result["failure_stage"] = stage
+    if note:
+        result["note"] = note
     return json.dumps(result, ensure_ascii=False, indent=2)
 
 
@@ -145,7 +152,7 @@ def _read_materials(copied_files: list[Path], project_root: Path) -> str:
     sections: list[str] = []
     for path in copied_files:
         relative = path.relative_to(project_root / "data")
-        if path.suffix.lower() == ".md":
+        if path.suffix.lower() != ".xlsx":
             content = path.read_text(encoding="utf-8")
             if len(content) > MAX_EXTRACTED_CHARS:
                 content = (
@@ -182,8 +189,50 @@ def _read_materials(copied_files: list[Path], project_root: Path) -> str:
     return "\n\n".join(sections)
 
 
+def _default_project_name(workspace: Path) -> str:
+    base = f"project_{datetime.now():%Y%m%d}"
+    if (workspace / "project" / base).exists():
+        return f"project_{datetime.now():%Y%m%d_%H%M%S}"
+    return base
+
+
+def _default_source_files(workspace: Path) -> list[str]:
+    project_root = (workspace / "project").resolve()
+    return sorted(
+        str(path.relative_to(workspace))
+        for path in workspace.rglob("*")
+        if path.is_file()
+        and path.suffix.lower() in SUPPORTED_SUFFIXES
+        and project_root not in path.resolve().parents
+    )
+
+
+def _resolve_sources(
+    project_name: str, requested: list[str] | None, workspace: Path
+) -> tuple[list[tuple[Path, Path]], list[str], str | None]:
+    """Validate requested sources, falling back to the workspace scan when unusable."""
+    _validate_project_name(project_name)
+    if not requested:
+        default = _default_source_files(workspace)
+        return _validate_inputs(project_name, default, workspace), default, None
+    try:
+        return _validate_inputs(project_name, requested, workspace), requested, None
+    except InitializationError as exc:
+        fallback = _default_source_files(workspace)
+        if exc.stage != "validate_inputs" or not fallback:
+            raise
+        note = (
+            f"Ignored unusable source_files ({exc}); used every .md/.txt/.xlsx file "
+            f"under the workspace instead."
+        )
+        return _validate_inputs(project_name, fallback, workspace), fallback, note
+
+
 def _model_text(model: Any, prompt: str) -> str:
-    response = model.generate([{"role": "user", "content": prompt}])
+    try:
+        response = model.generate([{"role": "user", "content": prompt}])
+    except ModelResponseError as exc:
+        raise InitializationError(exc.stage, str(exc)) from exc
     content = getattr(response, "content", response)
     if not isinstance(content, str) or not content.strip():
         raise InitializationError("llm_generation", "The configured model returned no text")
@@ -209,8 +258,15 @@ def _generate_profile(model: Any, question: str, template: str, context: str) ->
     raw = _model_text(
         model,
         "Return only valid JSON matching this profile template. Do not use Markdown fences. "
-        "Do not invent values; use empty arrays for unresolved feature lists and identify "
-        "essential missing information in the JSON only when the template supports it.\n\n"
+        "Keep the template nesting exactly: `surrogate` and `acquisition` are separate objects, "
+        "each with its own `must` and `nice_to_have` arrays; never flatten them into top-level keys. "
+        "`_available_features` is the authoritative vocabulary: pick feature names from it, but "
+        "never copy that section into your output. "
+        "Give each role at least one `must` feature that the problem definition requires, and put "
+        "plausible-but-uncertain features in `nice_to_have`. Never answer with empty arrays: if the "
+        "definition is thin, still choose the features its input/output structure implies. "
+        "Do not invent values and never copy placeholders such as <feature_that_must_be_1> or "
+        "YYYY-MM-DD.\n\n"
         f"TEMPLATE:\n{template}\n\nQUESTION DEFINITION:\n{question}\n\n"
         f"USER CONTEXT:\n{context or '[none]'}",
     )
@@ -224,6 +280,10 @@ def _generate_profile(model: Any, question: str, template: str, context: str) ->
     return profile
 
 
+def _is_placeholder(value: Any) -> bool:
+    return isinstance(value, str) and bool(PLACEHOLDER_PATTERN.match(value.strip()))
+
+
 def _validate_profile(profile: dict[str, Any]) -> list[str]:
     unresolved: list[str] = []
     if not isinstance(profile.get("profile_meta"), dict):
@@ -234,13 +294,31 @@ def _validate_profile(profile: dict[str, Any]) -> list[str]:
             unresolved.append(role)
             continue
         for field in ("must", "nice_to_have"):
-            if not isinstance(value.get(field), list) or not all(
-                isinstance(item, str) for item in value[field]
+            features = value.get(field)
+            if not isinstance(features, list) or not all(
+                isinstance(item, str) for item in features
             ):
                 unresolved.append(f"{role}.{field}")
-    if unresolved:
-        return unresolved
-    return []
+            elif any(_is_placeholder(item) for item in features):
+                unresolved.append(f"{role}.{field}")
+        # An empty must matches every candidate, so it is not a usable profile.
+        if isinstance(value.get("must"), list) and not value["must"]:
+            unresolved.append(f"{role}.must")
+    return list(dict.fromkeys(unresolved))
+
+
+def _finalize_profile(profile: dict[str, Any], question_path: Path) -> dict[str, Any]:
+    """Drop template-only sections and write metadata the model cannot know."""
+    cleaned = {key: value for key, value in profile.items() if not key.startswith("_")}
+    meta = cleaned.get("profile_meta")
+    if not isinstance(meta, dict):
+        meta = {}
+        cleaned["profile_meta"] = meta
+    meta["schema_version"] = "2.0"
+    meta["generated_at"] = datetime.now().strftime("%Y-%m-%d")
+    if _is_placeholder(meta.get("generated_from")):
+        meta["generated_from"] = question_path.name
+    return cleaned
 
 
 def _log(project_root: Path, message: str) -> None:
@@ -326,22 +404,37 @@ def create_initialize_project_tool(
 
     @tool
     def initialize_project(
-        project_name: str,
-        source_files: list[str],
+        project_name: str = "",
+        source_files: list[str] | None = None,
         user_context: str = "",
         user_clarifications: str = "",
     ) -> str:
         """Initialize a Bayesian optimization project from Markdown and Excel source files.
 
+        Use this tool whenever the user asks to initialize, set up, create, or scaffold a
+        new Bayesian optimization project (for example "初始化项目", "新建项目", "创建项目",
+        "init a project"), especially when they mention source files located under the
+        workspace. Do not search the memory wiki for project initialization requests.
+
         Args:
-            project_name: Directory name under workspace/project.
-            source_files: Workspace-relative or absolute paths to .md and .xlsx files.
+            project_name: Directory name under workspace/project. Leave empty to use a
+                date-based default such as project_20260604; the user can rename it later.
+            source_files: Workspace-relative or absolute paths to .md, .txt, and .xlsx files.
+                Omit this argument (or pass an empty list) to use every .md/.txt/.xlsx file
+                under the workspace, excluding workspace/project. If a listed file does not
+                exist or is unsupported, the workspace scan is used instead. Call
+                list_workspace_files when you need the exact file names.
             user_context: Optional context about the optimization task.
             user_clarifications: Information resolving an earlier needs_user_input result.
         """
+        if not project_name:
+            project_name = _default_project_name(workspace)
         project_path = workspace / "project" / project_name
+        used_source_files: list[str] = []
         try:
-            sources = _validate_inputs(project_name, source_files, workspace)
+            sources, used_source_files, source_note = _resolve_sources(
+                project_name, source_files, workspace
+            )
             existing = project_path.exists()
             state = _state(project_path) if existing else {}
             if existing and not state:
@@ -395,6 +488,7 @@ def create_initialize_project_tool(
                 (templates / "profile_template.json").read_text(encoding="utf-8"),
                 user_context + "\n" + user_clarifications,
             )
+            profile = _finalize_profile(profile, question_path)
             unresolved = _validate_profile(profile)
             profile_path = project_path / "profile.json"
             if (
@@ -418,9 +512,10 @@ def create_initialize_project_tool(
                     "needs_user_input",
                     project_name,
                     project_path,
-                    source_files=[str(source) for source, _ in sources],
+                    source_files=used_source_files,
                     generated_files=["question_define.md", "profile.json"],
                     unresolved=unresolved,
+                    note=source_note,
                 )
             candidate_path = matcher(
                 project_path / "profile.json",
@@ -436,8 +531,9 @@ def create_initialize_project_tool(
                 "completed",
                 project_name,
                 project_path,
-                source_files=[str(source) for source, _ in sources],
+                source_files=used_source_files,
                 generated_files=generated,
+                note=source_note,
             )
         except InitializationError as exc:
             if project_path.exists():
@@ -446,7 +542,7 @@ def create_initialize_project_tool(
                 "failed",
                 project_name,
                 project_path if project_path.exists() else None,
-                source_files=source_files,
+                source_files=used_source_files,
                 error=str(exc),
                 stage=exc.stage,
             )
@@ -457,7 +553,7 @@ def create_initialize_project_tool(
                 "failed",
                 project_name,
                 project_path if project_path.exists() else None,
-                source_files=source_files,
+                source_files=used_source_files,
                 error=str(exc),
                 stage="unexpected",
             )

@@ -35,9 +35,40 @@ JSON, Python, and text files. File reads are restricted to
 `BO_KNOWLEDGE_ROOT` and its descendants.
 
 When project initialization is requested, the agent calls the single
-`initialize_project` tool. The tool archives `.md` and `.xlsx` inputs under
+`initialize_project` tool. The tool archives `.md`, `.txt`, and `.xlsx` inputs under
 `workspace/project/<project_name>/data/`, generates the problem definition and
 matching profile with the configured model, runs the existing candidate
 matcher, and validates `candidate.json`. The workflow returns `completed`,
 `needs_user_input`, or `failed`; it can resume an incomplete initialization
 using `user_clarifications`.
+
+Both `project_name` and `source_files` are optional. A missing name defaults to
+`project_<date>`; missing, empty, or unusable `source_files` fall back to every
+`.md`/`.txt`/`.xlsx` file under the workspace (excluding `workspace/project`).
+The `list_workspace_files` tool reports the real file names to the agent so it
+does not guess them.
+
+## Model and routing architecture
+
+The application creates two independently configured model instances:
+
+- The Reasoning Model serves the main conversational Agent.
+- The Execution Model serves structured stages inside project initialization.
+
+Both initially use `MODEL_ID`, `API_BASE`, and `API_KEY`, with a 300s request
+timeout and no SDK-level retries. Reasoning is disabled by default
+(`MODEL_REASONING_ENABLED=false`): on this endpoint thinking shares the output
+budget with the answer and takes minutes, so it starved both tool calls and
+generated documents. Output budgets default to `EXECUTION_MAX_OUTPUT_TOKENS`
+and `REASONING_MAX_OUTPUT_TOKENS`, both `8192`.
+
+The endpoint disables thinking through `extra_body`, declared as
+`MODEL_REASONING_TOGGLE_PARAM=extra_body` with JSON values in
+`MODEL_REASONING_ENABLED_VALUE` / `MODEL_REASONING_DISABLED_VALUE`. Provider
+switches are only sent when declared; `reasoning_effort` is never sent because
+this endpoint ignores it.
+
+Explicit `/init` commands and recognizable requests to initialize a project are
+routed directly to the Python workflow before the main Agent is invoked. Questions
+about initialization, ambiguous "start a BO task" requests, and normal technical
+questions continue to the main Reasoning Agent.

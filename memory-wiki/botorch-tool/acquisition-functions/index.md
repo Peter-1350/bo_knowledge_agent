@@ -2,7 +2,7 @@
 
 ## Current folder
 - **Name**: `acquisition-functions`
-- **Path**: `memory-wiki-maintainer-skill/botorch-tool/acquisition-functions/`
+- **Path**: `memory-wiki/botorch-tool/acquisition-functions/`
 - **Description**: Acquisition function cards and the unified acquisition feature matrix.
 - **Last Updated**: `2026-06-04`
 

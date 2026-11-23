@@ -7,12 +7,14 @@ from pathlib import Path
 ROOT_DIR = Path(__file__).resolve().parents[1]
 DEFAULT_SURROGATE_MATRIX_PATH = (
     ROOT_DIR
+    / "memory-wiki"
     / "botorch-tool"
     / "surrogate-models"
     / "surrogate_model_matrix.json"
 )
 DEFAULT_ACQUISITION_MATRIX_PATH = (
     ROOT_DIR
+    / "memory-wiki"
     / "botorch-tool"
     / "acquisition-functions"
     / "acquisition_function_matrix.json"

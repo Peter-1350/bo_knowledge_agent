@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
-from smolagents import OpenAIServerModel, ToolCallingAgent
+from smolagents import ToolCallingAgent
 
 from tools.knowledge_tools import (
     configure_knowledge_root,
@@ -16,6 +16,8 @@ from tools.knowledge_tools import (
     search_knowledge,
 )
 from tools.project_initialization import create_initialize_project_tool
+from tools.model_adapter import ModelFactory
+from tools.task_router import TaskRouter
 
 
 INSTRUCTIONS = """You are a research assistant focused on Bayesian Optimization and BoTorch.
@@ -29,7 +31,31 @@ Always cite the relative knowledge-base file paths used in your answer.
 Use tools only when needed; do not load the entire knowledge base into the prompt."""
 
 
-def build_agent() -> ToolCallingAgent:
+def build_models():
+    load_dotenv()
+    model_id = os.getenv("MODEL_ID")
+    if not model_id:
+        raise RuntimeError("MODEL_ID is required. Copy .env.example to .env and configure it.")
+    model_factory = ModelFactory()
+    reasoning_model = model_factory.create(
+        "reasoning",
+        model_id=model_id,
+        api_base=os.getenv("API_BASE") or None,
+        api_key=os.getenv("API_KEY") or None,
+    )
+    execution_model = model_factory.create(
+        "execution",
+        model_id=model_id,
+        api_base=os.getenv("API_BASE") or None,
+        api_key=os.getenv("API_KEY") or None,
+    )
+    return reasoning_model, execution_model
+
+
+def build_agent(
+    reasoning_model=None,
+    execution_model=None,
+) -> ToolCallingAgent:
     load_dotenv()
     root = os.getenv("BO_KNOWLEDGE_ROOT")
     if root:
@@ -44,36 +70,28 @@ def build_agent() -> ToolCallingAgent:
             / "botorch-tool"
         )
 
-    model_id = os.getenv("MODEL_ID")
-    if not model_id:
-        raise RuntimeError("MODEL_ID is required. Copy .env.example to .env and configure it.")
-    model = OpenAIServerModel(
-        model_id=model_id,
-        api_base=os.getenv("API_BASE") or None,
-        api_key=os.getenv("API_KEY") or None,
-    )
+    if reasoning_model is None or execution_model is None:
+        reasoning_model, execution_model = build_models()
     return ToolCallingAgent(
-        tools=[
-            list_knowledge_index,
-            search_knowledge,
-            read_knowledge_file,
-            create_initialize_project_tool(
-                model,
-                Path(__file__).resolve().parent.parent / "workspace",
-            ),
-        ],
-        model=model,
-        instructions=INSTRUCTIONS
-        + "\nWhen the user explicitly requests project initialization, collect any missing "
-        "project name or source paths, call initialize_project, and report its returned "
-        "status. Do not execute initialization steps independently.",
+        tools=[list_knowledge_index, search_knowledge, read_knowledge_file],
+        model=reasoning_model,
+        instructions=INSTRUCTIONS,
         max_steps=12,
     )
 
 
+def build_application():
+    reasoning_model, execution_model = build_models()
+    agent = build_agent(reasoning_model, execution_model)
+    workspace = Path(__file__).resolve().parent.parent / "workspace"
+    initialization_tool = create_initialize_project_tool(execution_model, workspace)
+    router = TaskRouter(initialization_tool, workspace)
+    return agent, router
+
+
 def main() -> int:
     try:
-        agent = build_agent()
+        agent, router = build_application()
     except Exception as exc:
         print(f"Unable to start agent: {exc}", file=sys.stderr)
         return 1
@@ -91,7 +109,8 @@ def main() -> int:
         if not question:
             continue
         try:
-            answer = agent.run(question)
+            routed_answer = router.handle(question)
+            answer = routed_answer if routed_answer is not None else agent.run(question)
             print(f"\nAgent: {answer}")
         except Exception as exc:
             print(f"\nAgent error: {exc}", file=sys.stderr)

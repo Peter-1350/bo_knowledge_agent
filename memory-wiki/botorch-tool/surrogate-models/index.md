@@ -2,7 +2,7 @@
 
 ## Current folder
 - **Name**: `surrogate-models`
-- **Path**: `memory-wiki-maintainer-skill/botorch-tool/surrogate-models/`
+- **Path**: `memory-wiki/botorch-tool/surrogate-models/`
 - **Description**: Surrogate model cards and the unified surrogate feature matrix.
 - **Last Updated**: `2026-06-04`
 

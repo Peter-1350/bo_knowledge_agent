@@ -1,54 +1,65 @@
 {
   "profile_meta": {
-    "schema_version": "1.0",
+    "schema_version": "2.0",
     "name": "<profile_name>",
-    "role": "<surrogate|acquisition>",
-    "generated_from": "<path_to_question_define_or_meta>",
+    "generated_from": "<path_to_question_define>",
     "generated_at": "YYYY-MM-DD"
   },
-  "must": [
-    "<feature_that_must_be_1>",
-    "<feature_that_must_be_1>"
-  ],
-  "nice_to_have": [
-    "<feature_that_is_preferred>",
-    "<feature_that_is_preferred>"
-  ],
-  "_available_features": {
-    "note": "Following part should not be included in the actual profile",
-    "surrogate": [
-      "input_continuous",
-      "input_categorical",
-      "requires_task_feature",
-      "requires_fidelity_feature",
-      "requires_preference_data",
-      "output_correlated",
-      "output_independent",
-      "output_structured",
-      "is_deterministic",
-      "is_variational",
-      "supports_known_noise",
-      "supports_inferred_noise",
-      "supports_fully_bayesian_mcmc",
-      "supports_sparse_saas"
+  "surrogate": {
+    "must": [
+      "<feature_that_must_be_1>",
+      "<feature_that_must_be_1>"
     ],
-    "acquisition": [
-      "is_analytic",
-      "is_mc",
-      "supports_q_batch",
-      "supports_noisy_observations",
-      "requires_known_noise",
-      "supports_constraints",
-      "requires_constraints",
-      "supports_multi_objective",
-      "supports_preference",
-      "supports_cost_aware",
-      "requires_fidelity_features",
-      "requires_sampler",
-      "requires_best_f",
-      "requires_baseline_points",
-      "requires_objective_or_pt",
-      "requires_ref_point"
+    "nice_to_have": [
+      "<feature_that_is_preferred>",
+      "<feature_that_is_preferred>"
     ]
+  },
+  "acquisition": {
+    "must": [
+      "<feature_that_must_be_1>",
+      "<feature_that_must_be_1>"
+    ],
+    "nice_to_have": [
+      "<feature_that_is_preferred>",
+      "<feature_that_is_preferred>"
+    ]
+  },
+  "_available_features": {
+    "note": "Vocabulary only: copy the exact keys below into must / nice_to_have, and never include this section in the output. Coverage tells how many entries of the current matrix satisfy the feature. Keep must short and use it only for properties the problem truly requires; rare features (coverage <= 4) usually belong in nice_to_have, and a must that no entry satisfies yields zero candidates.",
+    "surrogate": {
+      "input_continuous": "Inputs are continuous numeric variables. Almost every tabular BO problem needs it. Coverage 18/18.",
+      "input_categorical": "Inputs include categorical or discrete columns, i.e. a mixed search space. Coverage 3/18.",
+      "requires_task_feature": "Needs a task-identity column because several related tasks are modelled jointly. Multi-task only; never use it for a single-task problem. Coverage 2/18.",
+      "requires_fidelity_feature": "Needs an explicit fidelity column such as resolution, iteration depth, or simulation budget. Multi-fidelity only. Coverage 2/18.",
+      "requires_preference_data": "Trains on pairwise preference comparisons instead of numeric responses. Coverage 1/18.",
+      "output_correlated": "Several outputs modelled jointly through a shared covariance; only when outputs are known to be correlated. Coverage 4/18.",
+      "output_independent": "One or several independent outputs, handled per output. The safe default for ordinary single- or multi-output problems. Coverage 14/18.",
+      "output_structured": "Outputs live on a structured grid or tensor. Only for special structured-output problems, not for ordinary vector outputs. Coverage 2/18.",
+      "is_deterministic": "Observations are noise-free, e.g. deterministic simulators; no likelihood noise is fitted. Coverage 4/18.",
+      "is_variational": "Variational or approximate inference, for large data or non-Gaussian likelihoods. Coverage 2/18.",
+      "supports_known_noise": "Accepts known per-point observation noise. Coverage 13/18.",
+      "supports_inferred_noise": "Infers observation noise from the data. Coverage 14/18.",
+      "supports_fully_bayesian_mcmc": "Fully Bayesian MCMC over hyperparameters; suited to high-dimensional, data-scarce problems. Coverage 2/18.",
+      "supports_sparse_saas": "Sparsity-inducing prior that prunes irrelevant input dimensions. Coverage 4/18."
+    },
+    "acquisition": {
+      "is_analytic": "Closed-form or analytic value; cheap and needs no sampling. Coverage 11/34.",
+      "is_mc": "Sampling-based Monte Carlo estimate; needs a posterior sampler and more compute. Coverage 22/34.",
+      "supports_q_batch": "Supports batch selection with q > 1. Coverage 24/34.",
+      "supports_noisy_observations": "Accounts for observation noise in the acquisition value. Coverage 18/34.",
+      "requires_known_noise": "The formula needs the known observation noise level. Coverage 2/34.",
+      "supports_constraints": "Can incorporate outcome constraints. Coverage 12/34.",
+      "requires_constraints": "Needs explicit constraint models; only the constrained-EI variant. Coverage 1/34.",
+      "supports_multi_objective": "Handles multiple objectives through hypervolume. Coverage 2/34.",
+      "supports_preference": "Works with preference or pairwise-comparison data. Coverage 4/34.",
+      "supports_cost_aware": "Supports a cost model for cost-aware multi-fidelity acquisition. Coverage 3/34.",
+      "requires_fidelity_features": "Needs fidelity features; multi-fidelity acquisitions only. Coverage 3/34.",
+      "requires_sampler": "Requires a posterior sampler. Coverage 22/34.",
+      "requires_best_f": "Needs the best observed objective value, as in the EI / PI family. Coverage 8/34.",
+      "requires_baseline_points": "Needs baseline points for the noisy or integrated variants. Coverage 6/34.",
+      "requires_objective_or_pt": "Reserved for an explicit objective model or probability transform. No function in the current matrix satisfies it, so listing it in must always yields zero candidates. Coverage 0/34.",
+      "requires_ref_point": "Needs a reference point for hypervolume computation. Coverage 2/34."
+    }
   }
 }
