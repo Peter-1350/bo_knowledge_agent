@@ -45,7 +45,7 @@ def _sources(workspace: Path):
 
 
 def test_shipped_profile_template_matches_validator():
-    template_path = Path(__file__).resolve().parents[1] / "template" / "profile_template.json"
+    template_path = Path(__file__).resolve().parents[1] / "prompts" / "profile_template.json"
     template = json.loads(template_path.read_text(encoding="utf-8"))
 
     assert template["profile_meta"]["schema_version"] == "2.0"

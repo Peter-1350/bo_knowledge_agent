@@ -15,6 +15,14 @@ from smolagents import tool
 from tools.model_adapter import ModelResponseError
 
 from scripts.match_candidates import match_candidates
+from tools.prompt_loader import (
+    PROFILE_PROMPT,
+    PROFILE_TEMPLATE,
+    QUESTION_DEFINE_PROMPT,
+    QUESTION_DEFINE_TEMPLATE,
+    read_prompt,
+    render_prompt,
+)
 
 
 SUPPORTED_SUFFIXES = {".md", ".txt", ".xlsx"}
@@ -242,33 +250,24 @@ def _model_text(model: Any, prompt: str) -> str:
 def _generate_question(model: Any, template: str, materials: str, context: str) -> str:
     return _model_text(
         model,
-        "Generate only a project-specific Markdown problem definition using the supplied "
-        "template. Use only supported facts; mark missing or ambiguous values explicitly and "
-        "include source-file traceability. Do not invent objectives, bounds, units, constraints, "
-        "or experimental conditions.\n\nTEMPLATE:\n"
-        + template
-        + "\n\nMATERIALS:\n"
-        + materials
-        + "\n\nUSER CONTEXT:\n"
-        + (context or "[none]"),
+        render_prompt(
+            QUESTION_DEFINE_PROMPT,
+            template=template,
+            materials=materials,
+            context=context or "[none]",
+        ),
     )
 
 
 def _generate_profile(model: Any, question: str, template: str, context: str) -> dict[str, Any]:
     raw = _model_text(
         model,
-        "Return only valid JSON matching this profile template. Do not use Markdown fences. "
-        "Keep the template nesting exactly: `surrogate` and `acquisition` are separate objects, "
-        "each with its own `must` and `nice_to_have` arrays; never flatten them into top-level keys. "
-        "`_available_features` is the authoritative vocabulary: pick feature names from it, but "
-        "never copy that section into your output. "
-        "Give each role at least one `must` feature that the problem definition requires, and put "
-        "plausible-but-uncertain features in `nice_to_have`. Never answer with empty arrays: if the "
-        "definition is thin, still choose the features its input/output structure implies. "
-        "Do not invent values and never copy placeholders such as <feature_that_must_be_1> or "
-        "YYYY-MM-DD.\n\n"
-        f"TEMPLATE:\n{template}\n\nQUESTION DEFINITION:\n{question}\n\n"
-        f"USER CONTEXT:\n{context or '[none]'}",
+        render_prompt(
+            PROFILE_PROMPT,
+            template=template,
+            question=question,
+            context=context or "[none]",
+        ),
     )
     raw = raw.removeprefix("```json").removeprefix("```").removesuffix("```").strip()
     try:
@@ -391,13 +390,13 @@ def create_initialize_project_tool(
     model: Any,
     workspace_root: str | Path,
     *,
-    template_root: str | Path | None = None,
+    prompt_root: str | Path | None = None,
     matcher: Callable[..., Path] = match_candidates,
 ) -> Any:
     """Create the single Agent-visible initialize_project Tool."""
 
     workspace = Path(workspace_root).expanduser().resolve()
-    templates = Path(template_root).resolve() if template_root else Path(__file__).resolve().parents[1] / "template"
+    prompts = Path(prompt_root).resolve() if prompt_root else None
     app_root = Path(__file__).resolve().parents[1]
     surrogate_matrix = app_root / "memory-wiki" / "botorch-tool" / "surrogate-models" / "surrogate_model_matrix.json"
     acquisition_matrix = app_root / "memory-wiki" / "botorch-tool" / "acquisition-functions" / "acquisition_function_matrix.json"
@@ -474,7 +473,7 @@ def create_initialize_project_tool(
             materials = _read_materials(copied, project_path)
             question = _generate_question(
                 model,
-                (templates / "formulation_template.md").read_text(encoding="utf-8"),
+                read_prompt(QUESTION_DEFINE_TEMPLATE, prompts),
                 materials,
                 user_context + "\n" + user_clarifications,
             )
@@ -485,7 +484,7 @@ def create_initialize_project_tool(
             profile = _generate_profile(
                 model,
                 question,
-                (templates / "profile_template.json").read_text(encoding="utf-8"),
+                read_prompt(PROFILE_TEMPLATE, prompts),
                 user_context + "\n" + user_clarifications,
             )
             profile = _finalize_profile(profile, question_path)

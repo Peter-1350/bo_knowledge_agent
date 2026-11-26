@@ -48,6 +48,24 @@ Both `project_name` and `source_files` are optional. A missing name defaults to
 The `list_workspace_files` tool reports the real file names to the agent so it
 does not guess them.
 
+## Prompt assets
+
+Every prompt lives in `prompts/` and is loaded only through
+`tools/prompt_loader.py`; no prompt text is inlined in code.
+
+- `prompts/system_instructions.md` - system prompt of the knowledge Agent.
+- `prompts/question_define.prompt.md` - task prompt for `question_define.md`
+  (variables: `template`, `materials`, `context`).
+- `prompts/profile.prompt.md` - task prompt for `profile.json`
+  (variables: `template`, `question`, `context`).
+- `prompts/formulation_template.md` - content template injected as `template`.
+- `prompts/profile_template.json` - output schema and feature vocabulary.
+
+Task prompts render through Jinja2 with `StrictUndefined`, so a missing variable
+raises instead of rendering blank. Tool descriptions stay as `@tool` docstrings
+in `tools/`, because smolagents injects them into the system prompt itself.
+Prompt changes belong in `prompts/` and are covered by `tests/test_prompts.py`.
+
 ## Model and routing architecture
 
 The application creates two independently configured model instances:
