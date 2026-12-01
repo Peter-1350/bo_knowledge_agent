@@ -7,7 +7,7 @@ description: Instructions for retrieving, navigating, understanding, and maintai
 
 ## 1. Purpose
 
-This skill defines how to interact with the memory wiki (Memory_Wiki).
+This skill defines how to interact with the memory wiki (memory-wiki).
 
 It covers two responsibilities:
 
@@ -31,7 +31,7 @@ Do not use this skill for project initialization, project-specific file manageme
 
 ## 2. Memory Wiki Structure
 
-Memory_Wiki contains reusable knowledge about Bayesian Optimization and BoTorch.
+memory-wiki contains reusable knowledge about Bayesian Optimization and BoTorch.
 
 Typical content includes:
 

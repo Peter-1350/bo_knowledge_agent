@@ -129,7 +129,7 @@ def list_knowledge_index() -> str:
 @tool
 def search_knowledge(query: str) -> str:
     """Find relevant BoTorch profiles, metadata, rules, indexes, or examples by keywords.
-
+search_kno
     Args:
         query: Keywords or a natural-language question to search for.
     """
