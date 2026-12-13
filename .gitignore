@@ -1,0 +1,4 @@
+# 独立仓库推送后，根目录 .gitignore 的路径规则不再生效，这里必须自带
+.env
+__pycache__/
+.pytest_cache/
